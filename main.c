@@ -8,9 +8,9 @@ int beep (float freq , int len);
 
 // Run: gcc main.c beep.o libsoundio.so.2 -lm
 unsigned int menu();
-int openFile(char* address);
-int openTXT(char* address);
-int openMIDI(char* address);
+int openFile(const char *address);
+int openTXT(const char *address);
+int openMIDI(const char *address);
 int isCorrupted_MIDIFile(FILE* file);
 int playMIDI(FILE* file);
 
@@ -52,7 +52,8 @@ unsigned int menu(){
     return choice;
 }
 
-int openFile(char* address) {
+int openFile(const char *address)
+{
     unsigned int midilen = strlen(".midi"); // 5
     unsigned int midlen = strlen(".mid"); // 4    
     unsigned int txtlen = strlen(".txt"); // 4
@@ -63,7 +64,8 @@ int openFile(char* address) {
     else if (strcmp(&address[len-txtlen], ".txt") == 0) // len-txtlen = len-4
         openTXT(address);
 }
-int openTXT(char* address) {
+int openTXT(const char *address)
+{
     FILE *fptr; 
     fptr = fopen("./musics/Pirates of the Caribbean - He's a Pirate.mid", "r");
     if (fptr != NULL) {
@@ -105,19 +107,15 @@ int openTXT(char* address) {
     }
 
     fclose(fptr);
-
 }
 
-int openMIDI(char* address) {
+int openMIDI(const char* address) {
     FILE* fptr;
-    
     if ((fptr = fopen (address, "rbx")) == NULL)
         printf("%s\n", "couldn't open the file");
     else {
         char fileName[100];
-        printf("%s", strtok(address, "/")[1]);
-        // strcpy(fileName, strtok(address,"/")); // strsep 
-        printf("%s`%s`...\n", "Playing `", fileName);
+
 
 
     }
