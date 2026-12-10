@@ -115,9 +115,11 @@ int openMIDI(const char* address) {
         printf("%s\n", "couldn't open the file");
     else {
         char fileName[100];
-
-
-
+        strcpy(fileName, address); // strsep
+        char *token = strtok(fileName, "/");
+        while (token != NULL)
+            token = strtok(NULL, "/");
+        printf("%s`%s` ...\n", "Playing ", fileName + strlen(fileName) + 1);
     }
 }
 
