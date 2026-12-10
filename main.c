@@ -8,7 +8,9 @@ int beep (float freq , int len);
 
 // Run: gcc main.c beep.o libsoundio.so.2 -lm
 unsigned int menu();
-int openTXT();
+int openFile(char* address);
+int openTXT(char* address);
+int openMIDI(char* address);
 int isCorrupted_MIDIFile(FILE* file);
 int playMIDI(FILE* file);
 
@@ -16,25 +18,27 @@ int main(int argc, char **argv) {
     printf("%s\n", "Play MIDI Files!");
     int len = beep (500.0f, 1000);
 
-    unsigned int choice;
-    while ((choice = menu()) != 0)
+    if (argc < 2)
     {
-        if (choice == 1)
+        unsigned int choice;
+        while ((choice = menu()) != 0)
         {
-            /* .txt file */
-            // openTXT();
+            if (choice == 1 || choice == 2)
+            {
+                printf("%s", "Please Enter the address:\n");
+                char address[100];
+                // scanf("%99s", address); // .99s نباشه؟
+                fgets(address, 99, stdin);
+                openFile(address);
+            }
+            else if (choice == 3)
+            {
+                /* Log */
+            }
         }
-        if (choice == 2)
-        {
-            /* MIDI File */
-
-        }
-        if (choice == 3)
-        {
-            /* Log */
-
-        }
-    }
+    } else if (argc == 2)
+        openFile(argv[1]);
+    else printf("%s\n", "Usage: `./a.out <midi file address>` or just run `./a.out` to see the menu");
     
     return 0;
 }
@@ -48,7 +52,18 @@ unsigned int menu(){
     return choice;
 }
 
-int openTXT() {
+int openFile(char* address) {
+    unsigned int midilen = strlen(".midi"); // 5
+    unsigned int midlen = strlen(".mid"); // 4    
+    unsigned int txtlen = strlen(".txt"); // 4
+
+    unsigned int len = strlen(address);
+    if (strcmp(&address[len-midilen], ".midi") == 0 || strcmp(&address[len-midlen], ".mid") == 0)
+        openMIDI(address);
+    else if (strcmp(&address[len-txtlen], ".txt") == 0) // len-txtlen = len-4
+        openTXT(address);
+}
+int openTXT(char* address) {
     FILE *fptr; 
     fptr = fopen("./musics/Pirates of the Caribbean - He's a Pirate.mid", "r");
     if (fptr != NULL) {
@@ -92,6 +107,22 @@ int openTXT() {
     fclose(fptr);
 
 }
+
+int openMIDI(char* address) {
+    FILE* fptr;
+    
+    if ((fptr = fopen (address, "rbx")) == NULL)
+        printf("%s\n", "couldn't open the file");
+    else {
+        char fileName[100];
+        printf("%s", strtok(address, "/")[1]);
+        // strcpy(fileName, strtok(address,"/")); // strsep 
+        printf("%s`%s`...\n", "Playing `", fileName);
+
+
+    }
+}
+
 // returns 0 if integrated and healthy and ERROR_CODE if it's not
 int isCorrupted_MIDIFile(FILE* file) {
 
