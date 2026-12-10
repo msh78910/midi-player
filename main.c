@@ -11,6 +11,8 @@ unsigned int menu();
 int openFile(const char *address);
 int openTXT(const char *address);
 int openMIDI(const char *address);
+int displayFileName(const char *address);
+
 int isCorrupted_MIDIFile(FILE* file);
 int playMIDI(FILE* file);
 
@@ -64,18 +66,32 @@ int openFile(const char *address)
     else if (strcmp(&address[len-txtlen], ".txt") == 0) // len-txtlen = len-4
         openTXT(address);
 }
+int displayFileName(const char *address)
+{
+    char fileName[100];
+    strcpy(fileName, address); // strsep
+    char *token = strtok(fileName, "/");
+    while (token != NULL)
+        token = strtok(NULL, "/");
+    printf("%s`%s` ...\n", "Playing ", fileName + strlen(fileName) + 1);
+}
 int openTXT(const char *address)
 {
-    FILE *fptr; 
-    fptr = fopen("./musics/Pirates of the Caribbean - He's a Pirate.mid", "r");
-    if (fptr != NULL) {
+    FILE *fptr;
+    if ((fptr = fopen(address, "rbx")) == NULL)
+        printf("%s\n", "couldn't open the txt file");
+    else
+    {
+        displayFileName(address);
+
+
         size_t nfreq = 99;
         miditxtfile midi[nfreq];
-        miditxtfile* p = midi;
+        miditxtfile *p = midi;
 
         /*
-            -N G4 -d 500 
-            -n -N C4 -d 500 
+            -N G4 -d 500
+            -n -N C4 -d 500
         */
         char sign[3];
         double value;
@@ -87,26 +103,24 @@ int openTXT(const char *address)
             {
                 double k = C3;
                 (*p).freq = value;
-            } else if (strcmp("-d", sign) == 0)
+            }
+            else if (strcmp("-d", sign) == 0)
             {
                 (*p).len = value;
-            } else if (strcmp("-n", sign) == 0) {
+            }
+            else if (strcmp("-n", sign) == 0)
+            {
                 p++;
             }
             fscanf(fptr, "%s %lf", sign, &value);
         }
-        
+
         for (size_t i = 0; i < nfreq; i++)
         {
             beep(midi[i].freq, midi[i].len);
         }
-        
-
-    } else {
-        printf("%s" , "couldnt open the file");
+        fclose(fptr);
     }
-
-    fclose(fptr);
 }
 
 int openMIDI(const char* address) {
@@ -114,12 +128,9 @@ int openMIDI(const char* address) {
     if ((fptr = fopen (address, "rbx")) == NULL)
         printf("%s\n", "couldn't open the file");
     else {
-        char fileName[100];
-        strcpy(fileName, address); // strsep
-        char *token = strtok(fileName, "/");
-        while (token != NULL)
-            token = strtok(NULL, "/");
-        printf("%s`%s` ...\n", "Playing ", fileName + strlen(fileName) + 1);
+        displayFileName(address);
+
+        fclose(fptr);
     }
 }
 
