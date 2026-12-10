@@ -129,7 +129,38 @@ int openTXT(const char *address)
     }
 }
 
-
+void WriteVarLen(register long value, FILE *outfile)
+{
+    register long buffer;
+    buffer = value & 0x7f;
+    while ((value >>= 7) > 0)
+    {
+        buffer <<= 8;
+        buffer |= 0x80;
+        buffer += (value & 0x7f);
+    }
+    while (true)
+    {
+        putc(buffer, outfile);
+        if (buffer & 0x80)
+            buffer >>= 8;
+        else
+            break;
+    }
+}
+int ReadVarLen(FILE *infile)
+{
+    register int value;
+    register char c;
+    if ((value = getc(infile)) & 0x80)
+    {
+        value &= 0x7f;
+        do
+            value = (value << 7) + ((c = getc(infile)) & 0x7f);
+        while (c & 0x80);
+    }
+    return value;
+}
 
 int openMIDI(const char *address)
 {
