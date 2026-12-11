@@ -179,7 +179,19 @@ typedef struct
 /*complete*/
 } MidiTrack;
 
+typedef struct MIDI_TXT_file
+{
+	double freq;
+	double len;
+} miditxtfile;
 
+
+typedef struct {
+	char type[4];
+	// uint32_t length; اگه یهو 4 بایت برای یه متغیر بخونه، چپه میخونه. چون سیستم Little-Endian است.
+	// اما اگه 4 آرایه یک بایتی بخواند، مرتب خوانده میشه:
+	uint8_t length[4];
+} Chunk;
 
 typedef struct
 {
