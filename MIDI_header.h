@@ -2,6 +2,7 @@
 #define __LIB_MIDI_PARSER_HEADER_
 
 #include <stdbool.h>
+#include <stdint.h>
 #define C0 16.35
 #define Cs0 17.32
 #define D0 18.35
@@ -150,6 +151,9 @@ typedef struct
 	// based on type, set one of the details
 } Event;
 
+
+
+
 typedef struct
 {
 /*complete*/
@@ -175,29 +179,33 @@ typedef struct
 /*complete*/
 } MidiTrack;
 
+
+
 typedef struct
 {
 	// بررسی ساختار های یکتا/هوشمند برای chunk
-	char* type; // [4+1]
-	int length;
+	char type[4]; // [4+1]
+	uint32_t length;
 
 	//data:
+	// بجای unsigned int که ممکنه در هر سیستمی، سایز word اش فرق کنه،
+	// و نیاز به bit-field داره، از uint16_t استفاده می‌کنیم که همه جا یه معنی داره
 	// بررسی نحوه تعداد بیت/بایت دلخواه 
-	// بررسی نحوه انتخاب هوشمند ساختار division بر اساس بیت آخر 
-	short format; // 2 Bytes = 16 bits : 0,1,2
-	short track; // 2 Bytes 
-	short division; // 2 bytes
-/*
-Bit: 		15		14 ... 8		7 ... 0
-<division>	0		ticks per quarter note
-			1		-frames/second	ticks / frame
-*/
+	// بررسی نحوه انتخاب هوشمند ساختار division بر اساس بیت آخر
+	uint16_t format; 	// 2 Bytes = 16 bits : 0,1,2
+	uint16_t ntracks;	// 2 Bytes
+	uint16_t division;	// 2 bytes
+								/*
+								Bit: 		15		14 ... 8		7 ... 0
+								<division>	0		ticks per quarter note
+											1		-frames/second	ticks / frame
+								*/
 } HeaderChunk;
 
 typedef struct
 {
-	char* type; //[4+1]
-	unsigned int length; // 4 bytes
+	char* type[4];
+	uint32_t length; // 4 bytes
 
 	// data: how to force them to fill "in pair"
 	struct {
