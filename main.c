@@ -12,7 +12,6 @@ int openFile(const char *address);
 int openTXT(const char *address);
 int openMIDI(const char *address);
 int displayFileName(const char *address);
-
 int isCorrupted_MIDIFile(FILE *file);
 int playMIDI(FILE *file);
 
@@ -32,7 +31,7 @@ int main(int argc, char **argv)
                 char address[100];
                 // scanf("%99s", address); // .99s نباشه؟
                 fgets(address, 99, stdin);
-                openFile(address);
+                return openFile(address);
             }
             else if (choice == 3)
             {
@@ -41,10 +40,11 @@ int main(int argc, char **argv)
         }
     }
     else if (argc == 2)
-        openFile(argv[1]);
+        return openFile(argv[1]);
     else
         printf("%s\n", "Usage: `./a.out <midi file address>` or just run `./a.out` to see the menu");
 
+    puts("Read the MIDI file successfully");
     return 0;
 }
 
@@ -132,6 +132,8 @@ int openTXT(const char *address)
 void WriteVarLen(register long value, FILE *outfile)
 {
     register long buffer;
+    // به کامپایلر پیشنهاد می‌کند که متغیر را در رجیستر cpu ذخیره کند.
+    // اما اینکار منسوخ شده و کامپایلرهای مدرن خودشان بهینه سازی های لازم رو انجام میدن و این پیشنهادات رو نادیده می‌گیرن
     buffer = value & 0x7f;
     while ((value >>= 7) > 0)
     {
@@ -154,12 +156,23 @@ int ReadVarLen(FILE *infile)
     register char c;
     if ((value = getc(infile)) & 0x80)
     {
-        value &= 0x7f;
+        value &= 0x7f; // 0111 1111
         do
             value = (value << 7) + ((c = getc(infile)) & 0x7f);
         while (c & 0x80);
     }
     return value;
+}
+
+uint8_t *swapBytes(const int n, char *byte)
+{
+    for (int i = 0; i < (n + 1 / 2); i++)
+    {
+        char temp = byte[i];
+        byte[i] = byte[n - 1 - i];
+        byte[n - 1 - i] = temp;
+    }
+    return &byte[0];
 }
 
 int openMIDI(const char *address)
@@ -174,11 +187,58 @@ int openMIDI(const char *address)
     {
         displayFileName(address);
 
-        HeaderChunk hc = {"", 0, 0, 0, 0};
-        fread(&hc, sizeof(HeaderChunk), 1, fptr);
+        uint8_t nchunks = 1;
+        for (uint8_t i = 0; i < nchunks; i++)
+        {
+            Chunk ch = {"", ""};
+            fread(&ch, sizeof(ch), 1, fptr);
+            // printf("len before: %d %d %d %d\n", ch.length[0], ch.length[1], ch.length[2], ch.length[3]);
+            // swapBytes(4, ch.length); // چطور یه آرایه by reference بفرستم و بعد نتیجه رو یهو در یه متغیر ۴ بایتی بخونم؟
+            // printf("len after: %u %d %d %d\n", ch.length[0], ch.length[1], ch.length[2], ch.length[3]);
+            uint32_t length = (uint32_t)ch.length[0] << 24 |
+                              (uint32_t)ch.length[1] << 16 |
+                              (uint32_t)ch.length[2] << 8 |
+                              (uint32_t)ch.length[3];
 
-        printf("%-15s%-15s%-15s\n", "HeaderType", "Length", "Data");
-        printf("%-15s%-15u%hu %hu %hu\n", hc.type, hc.length, hc.format, hc.tracks, hc.division);
+            if (strcmp(ch.type, "MThd") == 0) // نداشتن \0
+            {
+                HeaderChunk hch = {"", 0, 0, 0, 0};
+                strcpy(hch.type, ch.type);
+                hch.length = length;
+
+                uint8_t data[hch.length];
+                fread(&data, hch.length, 1, fptr); // or hch.length, hch.length or 1, hch.length ??
+                hch.format = (uint16_t)data[0] << 8 | (uint16_t)data[1];
+                hch.ntracks = (uint16_t)data[2] << 8 | (uint16_t)data[3];
+                hch.division = (uint16_t)data[4] << 8 | (uint16_t)data[5];
+
+                nchunks += hch.ntracks;
+
+                printf("%-15s%-15s%-15s\n", "HeaderType", "Length", "Data");
+                printf("%-15.4s%-15u%u %u %d\n", hch.type, hch.length, hch.format, hch.ntracks, hch.division);
+            }
+            else if (strcmp(ch.type, "MTrk") == 0)
+            {
+                HeaderChunk tch = {"", 0, 0, 0, 0};
+                strcpy(tch.type, tch.type);
+                tch.length = length;
+                uint8_t data[tch.length];
+                fread(&data, tch.length, 1, fptr);
+            }
+        }
+
+        // test the MIDI file integrity
+        int integrityStatusCode = 0;
+        if ((integrityStatusCode = isCorrupted_MIDIFile(fptr)))
+        {
+            printf("%s%d\n", "file is curropted with the status code ", integrityStatusCode);
+            return 1;
+        }
+        if (playMIDI(fptr))
+        {
+            printf("%s\n", "Error while playing the file ");
+            return 1;
+        }
 
         fclose(fptr);
         return 0;
@@ -197,36 +257,3 @@ int playMIDI(FILE *file)
 
     return 0;
 }
-
-/*
-
-    char address[100];
-    if (argc > 1) {
-        strcpy(address, argv[1]);
-    } else {
-        puts("Enter the MIDI file's address:");
-        /* *address = */
-/* fgets(address ,99 , stdin);
-}
-FILE* file = fopen (address, "rb");
-if (file == NULL)  {
-printf("%s %s\n", "couldn't read the file from: ", address);
-return 1; // the appropriate number for failing to read a file
-}
-
-// test the MIDI file integrity
-int integrityStatusCode = 0;
-if ((integrityStatusCode = isCorrupted_MIDIFile(file)) ) {
-printf ("%s%d\n", "file is curropted with the status code ", integrityStatusCode);
-return 1;
-}
-
-if ( playMIDI(file) ) {
-printf ("%s\n", "Error while playing the file ");
-return 1;
-}
-
-fclose(file);
-puts ("Read the MIDI file successfully");
-
-*/
