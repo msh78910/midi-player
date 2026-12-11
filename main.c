@@ -14,6 +14,7 @@ int openMIDI(const char *address);
 int displayFileName(const char *address);
 int isCorrupted_MIDIFile(FILE *file);
 int playMIDI(FILE *file);
+uint8_t *swapBytes(const int n, char *byte);
 
 int main(int argc, char **argv)
 {
@@ -166,7 +167,7 @@ int ReadVarLen(FILE *infile)
 
 uint8_t *swapBytes(const int n, char *byte)
 {
-    for (int i = 0; i < (n + 1 / 2); i++)
+    for (int i = 0; i < (n + 1) / 2 ; i++)
     {
         char temp = byte[i];
         byte[i] = byte[n - 1 - i];
