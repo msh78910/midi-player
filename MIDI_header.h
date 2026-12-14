@@ -227,20 +227,22 @@ typedef struct
 
 } TrackChunk;
 
-int print_midi_header(/*complete*/ HeaderChunk *hch);
-int print_midi_track(/*complete*/);
+int print_midi_header(/*complete*/ const HeaderChunk *hch);
+int print_midi_track(/*complete*/ const TrackChunk *const tch);
 int midi_player(/*complete*/);
 
 
-int print_midi_header(HeaderChunk* hch) {
+int print_midi_header(const HeaderChunk* hch) {
 	// تنها راه جلوگیری از کپی های سنگین struct ها فرستادن کپی آدرس شان است. با & نمیشه by-reference بفرستیمش
+	// در تابعی که حق دستکاری struct member ها رو نداره، const دریافتش می‌کنیم. 
 	printf("%-15s%-15s%-15s\n", "HeaderType", "Length", "Data");
 	printf("%-15.4s%-15u%u %u %d\n", hch->type, hch->length, hch->format, hch->ntracks, hch->division);
 	return 0;
 }
 
-int print_midi_track(/*complete*/) {
-
+int print_midi_track(/*complete*/ const TrackChunk* const tch) {
+	// اگه بخوایم که آدرس داخل خود پوینتر هم غیرقابل تغییر باشه، یه const دیگه لازمه قبل اسم متغیر
+	
 	return 0;
 }
 
