@@ -227,14 +227,15 @@ typedef struct
 
 } TrackChunk;
 
-
-int print_midi_header(/*complete*/);
+int print_midi_header(/*complete*/ HeaderChunk *hch);
 int print_midi_track(/*complete*/);
 int midi_player(/*complete*/);
 
 
-int print_midi_header(/*complete*/) {
-
+int print_midi_header(HeaderChunk* hch) {
+	// تنها راه جلوگیری از کپی های سنگین struct ها فرستادن کپی آدرس شان است. با & نمیشه by-reference بفرستیمش
+	printf("%-15s%-15s%-15s\n", "HeaderType", "Length", "Data");
+	printf("%-15.4s%-15u%u %u %d\n", hch->type, hch->length, hch->format, hch->ntracks, hch->division);
 	return 0;
 }
 
