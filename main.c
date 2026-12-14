@@ -10,11 +10,12 @@ int beep(float freq, int len);
 unsigned int menu();
 int openFile(const char *address);
 int openTXT(const char *address);
+uint8_t *swapBytes(const int n, char *byte);
+HeaderChunk* readHeader(FILE *fptr, uint32_t length, char *ch_type);
 int openMIDI(const char *address);
 int displayFileName(const char *address);
 int isCorrupted_MIDIFile(FILE *file);
 int playMIDI(FILE *file);
-uint8_t *swapBytes(const int n, char *byte);
 
 int main(int argc, char **argv)
 {
@@ -176,21 +177,27 @@ uint8_t *swapBytes(const int n, char *byte)
     return &byte[0];
 }
 
-HeaderChunk readHeader(FILE *fptr, uint32_t length, char* ch_type)
+HeaderChunk* readHeader(FILE *fptr, uint32_t length, char *ch_type)
 {
-    HeaderChunk hch = {"", 0, 0, 0, 0};
-    strcpy(hch.type, ch_type); // ch.type
-    hch.length = length;
+    // آیا تغییر استراکت داخل تابع باعث میشه که const بودن آدرسش بیهوده بشه و ممنوعه؟
+    HeaderChunk temp = {"", 0, 0, 0, 0}; // نحوه initialize کردن پوینتری نیاز به {} داره؟
+    HeaderChunk *hch = &temp;
+    // پوینتر آدرس میگیره. مساوی کردنش با محتوای { } ارور میده.
+    // اما اگه initial نکنیمش، محتوا اعضاش، صفر نیست. چیزای عجیبی میشه.
+    // پس اول خود struct رو میسازیم، تا محتواش صفر بشه، سپس آدرسش رو میدیم به پوینتری که لازمه داریم.
+    memcpy(hch->type, ch_type, 4); // ch.type
+    hch->length = length;
 
-    uint8_t data[hch.length];
-    fread(&data, hch.length, 1, fptr); // or hch.length, hch.length or 1, hch.length ??
-    hch.format = (uint16_t)data[0] << 8 | (uint16_t)data[1];
-    hch.ntracks = (uint16_t)data[2] << 8 | (uint16_t)data[3];
-    hch.division = (uint16_t)data[4] << 8 | (uint16_t)data[5];
+    uint8_t data[hch->length];
+    fread(&data, hch->length, 1, fptr); // or hch.length, hch.length or 1, hch.length ??
+    hch->format = (uint16_t)data[0] << 8 | (uint16_t)data[1];
+    hch->ntracks = (uint16_t)data[2] << 8 | (uint16_t)data[3];
+    hch->division = (uint16_t)data[4] << 8 | (uint16_t)data[5];
 
-    printf("%-15s%-15s%-15s\n", "HeaderType", "Length", "Data");
-    printf("%-15.4s%-15u%u %u %d\n", hch.type, hch.length, hch.format, hch.ntracks, hch.division);
-    
+    print_midi_header(hch);
+
+    // return *hch;
+    // return &temp;
     return hch; // همینجوری ریترن کنیم یا پوینتر بسازیم و مموری الوکیت کنیم؟
 }
 
@@ -210,19 +217,18 @@ int openMIDI(const char *address)
         for (uint8_t i = 0; i < nchunks; i++)
         {
             Chunk ch = {"", ""};
-            fread(&ch, sizeof(ch), 1, fptr);
+            fread(&ch, sizeof(ch), 1, fptr); // چرا بده که یهو یه استراکت بخونیم؟ یعنی الان که ch فقط کاراکتر داره هم بده؟
             // printf("len before: %d %d %d %d\n", ch.length[0], ch.length[1], ch.length[2], ch.length[3]);
-            // swapBytes(4, ch.length); // چطور یه آرایه by reference بفرستم و بعد نتیجه رو یهو در یه متغیر ۴ بایتی بخونم؟
-            // printf("len after: %u %d %d %d\n", ch.length[0], ch.length[1], ch.length[2], ch.length[3]);
+            // چطور یه آرایه by reference بفرستم و بعد نتیجه رو یهو در یه متغیر ۴ بایتی بخونم؟
             uint32_t length = (uint32_t)ch.length[0] << 24 |
                               (uint32_t)ch.length[1] << 16 |
                               (uint32_t)ch.length[2] << 8 |
                               (uint32_t)ch.length[3];
 
-            if (memcmp(ch.type, "MThd", 4) == 0) // اگه از strcmp استفاده کنم، به علت نداشتن \0 خطر undefined behaviour وجود داشت
+            // اگه از strcmp استفاده کنم، به علت نداشتن \0 خطر undefined behaviour وجود داشت
+            if (memcmp(ch.type, "MThd", 4) == 0) 
             {
-
-                HeaderChunk hch = {"", 0, 0, 0, 0};
+                HeaderChunk* hch;
                 hch = readHeader(fptr, length, ch.type);
                 // strcpy(hch.type, ch.type);
                 // hch.length = length;
@@ -232,8 +238,10 @@ int openMIDI(const char *address)
                 // hch.format = (uint16_t)data[0] << 8 | (uint16_t)data[1];
                 // hch.ntracks = (uint16_t)data[2] << 8 | (uint16_t)data[3];
                 // hch.division = (uint16_t)data[4] << 8 | (uint16_t)data[5];
+                printf("%-15s%-15s%-15s\n", "HeaderType", "Length", "Data");
+                printf("%-15.4s%-15u%u %u %d\n", hch->type, hch->length, hch->format, hch->ntracks, hch->division);
 
-                nchunks += hch.ntracks;
+                nchunks += hch->ntracks;
             }
             else if (memcmp(ch.type, "MTrk", 4) == 0)
             {
