@@ -176,6 +176,24 @@ uint8_t *swapBytes(const int n, char *byte)
     return &byte[0];
 }
 
+HeaderChunk readHeader(FILE *fptr, uint32_t length, char* ch_type)
+{
+    HeaderChunk hch = {"", 0, 0, 0, 0};
+    strcpy(hch.type, ch_type); // ch.type
+    hch.length = length;
+
+    uint8_t data[hch.length];
+    fread(&data, hch.length, 1, fptr); // or hch.length, hch.length or 1, hch.length ??
+    hch.format = (uint16_t)data[0] << 8 | (uint16_t)data[1];
+    hch.ntracks = (uint16_t)data[2] << 8 | (uint16_t)data[3];
+    hch.division = (uint16_t)data[4] << 8 | (uint16_t)data[5];
+
+    printf("%-15s%-15s%-15s\n", "HeaderType", "Length", "Data");
+    printf("%-15.4s%-15u%u %u %d\n", hch.type, hch.length, hch.format, hch.ntracks, hch.division);
+    
+    return hch; // همینجوری ریترن کنیم یا پوینتر بسازیم و مموری الوکیت کنیم؟
+}
+
 int openMIDI(const char *address)
 {
     FILE *fptr;
@@ -201,30 +219,31 @@ int openMIDI(const char *address)
                               (uint32_t)ch.length[2] << 8 |
                               (uint32_t)ch.length[3];
 
-            if (strcmp(ch.type, "MThd") == 0) // نداشتن \0
+            if (memcmp(ch.type, "MThd", 4) == 0) // اگه از strcmp استفاده کنم، به علت نداشتن \0 خطر undefined behaviour وجود داشت
             {
-                HeaderChunk hch = {"", 0, 0, 0, 0};
-                strcpy(hch.type, ch.type);
-                hch.length = length;
 
-                uint8_t data[hch.length];
-                fread(&data, hch.length, 1, fptr); // or hch.length, hch.length or 1, hch.length ??
-                hch.format = (uint16_t)data[0] << 8 | (uint16_t)data[1];
-                hch.ntracks = (uint16_t)data[2] << 8 | (uint16_t)data[3];
-                hch.division = (uint16_t)data[4] << 8 | (uint16_t)data[5];
+                HeaderChunk hch = {"", 0, 0, 0, 0};
+                hch = readHeader(fptr, length, ch.type);
+                // strcpy(hch.type, ch.type);
+                // hch.length = length;
+
+                // uint8_t data[hch.length];
+                // fread(&data, hch.length, 1, fptr); // or hch.length, hch.length or 1, hch.length ??
+                // hch.format = (uint16_t)data[0] << 8 | (uint16_t)data[1];
+                // hch.ntracks = (uint16_t)data[2] << 8 | (uint16_t)data[3];
+                // hch.division = (uint16_t)data[4] << 8 | (uint16_t)data[5];
 
                 nchunks += hch.ntracks;
-
-                printf("%-15s%-15s%-15s\n", "HeaderType", "Length", "Data");
-                printf("%-15.4s%-15u%u %u %d\n", hch.type, hch.length, hch.format, hch.ntracks, hch.division);
             }
-            else if (strcmp(ch.type, "MTrk") == 0)
+            else if (memcmp(ch.type, "MTrk", 4) == 0)
             {
                 HeaderChunk tch = {"", 0, 0, 0, 0};
                 strcpy(tch.type, tch.type);
                 tch.length = length;
                 uint8_t data[tch.length];
                 fread(&data, tch.length, 1, fptr);
+
+                printf("hi ");
             }
         }
 
